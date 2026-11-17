@@ -1,0 +1,187 @@
+{
+ "name": "baseline_250k",
+ "created": "2026-11-14 05:59:42",
+ "hyperparameters": {
+  "epochs": 8,
+  "batch_size": 64,
+  "lr": 0.001,
+  "filters": [
+   32,
+   64,
+   64
+  ],
+  "convs_per_block": 2,
+  "dense": [
+   64,
+   64,
+   32
+  ],
+  "dropout": 0.0,
+  "val_frac": 0.1,
+  "max_train_shards": null,
+  "shuffle_shards": 4,
+  "seed": 0,
+  "mixed_precision": true
+ },
+ "devices": [
+  "/physical_device:GPU:0"
+ ],
+ "tensorflow": "2.22.0-rc0",
+ "train_dataset": {
+  "path": "data/train_250k",
+  "n_shards_used": 1000,
+  "n_shards_total": 1000,
+  "n_windows": 5000000,
+  "seed": 0,
+  "config": {
+   "format_version": 3,
+   "n_events": 250000,
+   "seed": 0,
+   "shard_events": 250,
+   "n_shards": 1000,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET"
+  }
+ },
+ "test_dataset": {
+  "path": "data/test_5k",
+  "n_shards_used": 20,
+  "n_shards_total": 20,
+  "n_windows": 100000,
+  "seed": 1,
+  "config": {
+   "format_version": 3,
+   "n_events": 5000,
+   "seed": 1,
+   "shard_events": 250,
+   "n_shards": 20,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET"
+  }
+ },
+ "n_train_shards": 900,
+ "n_val_shards": 100,
+ "models": [
+  {
+   "model": "A only",
+   "channels": [
+    0
+   ],
+   "n_params": 1193761,
+   "train_seconds": 10936.719344951,
+   "eval_seconds": 17.166994093997346,
+   "history": {
+    "loss": [
+     0.2721090614795685,
+     0.2701355814933777,
+     0.2698991000652313,
+     NaN,
+     NaN,
+     NaN,
+     NaN,
+     NaN
+    ],
+    "val_loss": [
+     0.2708459794521332,
+     0.27056124806404114,
+     0.26959228515625,
+     0.270113468170166,
+     NaN,
+     NaN,
+     NaN,
+     NaN
+    ]
+   },
+   "auc": 0.49993434939241077,
+   "tpr": 0.0,
+   "fpr": 0.0,
+   "tpr_at_fpr_1pct": 0.0,
+   "tpr_at_fpr_0p1pct": 0.0,
+   "tpr_by_days_pre_merger": {
+    "0-1d": 0.0,
+    "1-3d": 0.0,
+    "3-7d": 0.0,
+    "7-15d": 0.0,
+    "15-30.01d": 0.0
+   },
+   "saved_model": "results/baseline_250k_A.keras"
+  },
+  {
+   "model": "A + E",
+   "channels": [
+    0,
+    1
+   ],
+   "n_params": 1194049,
+   "train_seconds": 12074.951396429999,
+   "eval_seconds": 23.568080035001913,
+   "history": {
+    "loss": [
+     0.269554078578949,
+     0.26835760474205017,
+     NaN,
+     NaN,
+     NaN,
+     NaN,
+     NaN,
+     NaN
+    ],
+    "val_loss": [
+     0.26872649788856506,
+     0.2676573693752289,
+     NaN,
+     NaN,
+     NaN,
+     NaN,
+     NaN,
+     NaN
+    ]
+   },
+   "auc": 0.49993434939241077,
+   "tpr": 0.0,
+   "fpr": 0.0,
+   "tpr_at_fpr_1pct": 0.0,
+   "tpr_at_fpr_0p1pct": 0.0,
+   "tpr_by_days_pre_merger": {
+    "0-1d": 0.0,
+    "1-3d": 0.0,
+    "3-7d": 0.0,
+    "7-15d": 0.0,
+    "15-30.01d": 0.0
+   },
+   "saved_model": "results/baseline_250k_AE.keras"
+  }
+ ]
+}

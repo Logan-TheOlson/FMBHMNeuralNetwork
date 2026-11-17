@@ -51,11 +51,16 @@ def _row_matrix(nperseg, dt, height, fmin, fmax, xp):
 
 
 def power_images(x, dt, height=128, width=128, nperseg=2048, fmin=3e-4, fmax=0.1,
-                 xp=np):
+                 xp=np, chunk=8):
     """x: (B, n) NaN-free series -> (B, height, width) linear power on log-spaced rows.
 
-    `xp` is numpy or cupy; x must already be an array of that module.
+    `xp` is numpy or cupy; x must already be an array of that module. The batch is
+    processed `chunk` series at a time to bound peak (GPU) memory; results are identical.
     """
+    if len(x) > chunk:
+        return xp.concatenate([power_images(x[i:i + chunk], dt, height, width, nperseg,
+                                            fmin, fmax, xp, chunk)
+                               for i in range(0, len(x), chunk)])
     n = x.shape[1]
     hop = (n - nperseg) // (width - 1)
     starts = np.arange(width) * hop

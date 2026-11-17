@@ -50,16 +50,24 @@ def ints(text):
     return tuple(int(v) for v in text.split(",") if v)
 
 
-def batches(ds, shard_ids, sl, batch_size, pos_weight, rng, shuffle, group):
+def keep_mask(y, meta, max_days):
+    """Drop positives more than `max_days` before merger (too faint to see); keep all noise."""
+    if not max_days:
+        return np.ones(len(y), bool)
+    return (y <= 0) | (meta[:, 1] < max_days)
+
+
+def batches(ds, shard_ids, sl, batch_size, pos_weight, rng, shuffle, group, max_days=0):
     """Yield (x, y, w) batches, loading `group` shards into RAM at a time and
     shuffling across them (shard order is shuffled every epoch too)."""
     ids = list(shard_ids)
     if shuffle:
         rng.shuffle(ids)
     for g in range(0, len(ids), group):
-        parts = [ds.load(i, ("x", "y")) for i in ids[g:g + group]]
-        x = np.concatenate([p[0] for p in parts])
-        y = np.concatenate([p[1] for p in parts])
+        parts = [ds.load(i, ("x", "y", "meta")) for i in ids[g:g + group]]
+        masks = [keep_mask(p[1], p[2], max_days) for p in parts]
+        x = np.concatenate([p[0][k] for p, k in zip(parts, masks)])
+        y = np.concatenate([p[1][k] for p, k in zip(parts, masks)])
         del parts
         order = rng.permutation(len(y)) if shuffle else np.arange(len(y))
         for k in range(0, len(order), batch_size):
@@ -77,7 +85,7 @@ def make_tf_dataset(ds, shard_ids, sl, args, pos_weight, rng, shuffle):
         sig = sig[:2]
     gen = lambda: ((b[:2] if not shuffle else b) for b in
                    batches(ds, shard_ids, sl, args.batch_size, pos_weight, rng, shuffle,
-                           args.shuffle_shards))
+                           args.shuffle_shards, args.max_days_pre))
     return tf.data.Dataset.from_generator(gen, output_signature=sig).prefetch(2)
 
 
@@ -113,9 +121,10 @@ def run(key, train, val_ids, train_ids, test, args, rng_seed):
     model = build_detection_cnn(h, w, n_channels=len(sl), filters=args.filters,
                                 convs_per_block=args.convs_per_block, dense=args.dense,
                                 dropout=args.dropout)
-    model.compile(tf.keras.optimizers.Adam(args.lr), loss="mse")
+    model.compile(tf.keras.optimizers.Adam(args.lr, clipnorm=args.clipnorm or None), loss="mse")
 
-    y_train = train.labels(train_ids)
+    y_train = np.concatenate([y[keep_mask(y, m, args.max_days_pre)] for y, m in
+                              (train.load(i, ("y", "meta")) for i in train_ids)])
     pos_weight = float((y_train <= 0).sum() / max((y_train > 0).sum(), 1))
     rng = np.random.default_rng(rng_seed)            # same data order for every model
     train_ds = make_tf_dataset(train, train_ids, sl, args, pos_weight, rng, True)
@@ -125,7 +134,12 @@ def run(key, train, val_ids, train_ids, test, args, rng_seed):
     print(f"\n=== {name}: {model.count_params():,} params, {len(y_train):,} train windows "
           f"({(y_train > 0).mean():.1%} positive), pos_weight {pos_weight:.2f}", flush=True)
     t0 = time.perf_counter()
-    hist = model.fit(train_ds, validation_data=val_ds, epochs=args.epochs, verbose=2)
+    cbs = [tf.keras.callbacks.TerminateOnNaN()]            # a NaN run is dead: stop at once
+    if args.patience and val_ds is not None:
+        cbs.append(tf.keras.callbacks.EarlyStopping(patience=args.patience,
+                                                    restore_best_weights=True, verbose=1))
+    hist = model.fit(train_ds, validation_data=val_ds, epochs=args.epochs, verbose=2,
+                     callbacks=cbs)
     train_s = time.perf_counter() - t0
     t0 = time.perf_counter()
     out, y, meta = evaluate(model, test, sl, args.batch_size * 4)
@@ -160,6 +174,11 @@ def main():
     ap.add_argument("--convs-per-block", type=int, default=2)
     ap.add_argument("--dense", type=ints, default=(64, 64, 32), help="hidden Dense units")
     ap.add_argument("--dropout", type=float, default=0.0)
+    ap.add_argument("--patience", type=int, default=0,
+                    help="early-stop after this many epochs without val_loss improvement (0 = off)")
+    ap.add_argument("--max-days-pre", type=float, default=0.0,
+                    help="train/validate only on positives within this many days of merger (0 = all)")
+    ap.add_argument("--clipnorm", type=float, default=0.0, help="gradient-norm clipping (0 = off)")
     # data / run
     ap.add_argument("--val-frac", type=float, default=0.1, help="fraction of train SHARDS")
     ap.add_argument("--max-train-shards", type=int, help="use only the first N shards")
@@ -198,7 +217,7 @@ def main():
                for k in args.models.split(",")]
     record = dict(name=args.name, created=time.strftime("%Y-%m-%d %H:%M:%S"),
                   hyperparameters={k: getattr(args, k) for k in (
-                      "epochs", "batch_size", "lr", "filters", "convs_per_block", "dense",
+                      "epochs", "batch_size", "lr", "clipnorm", "patience", "max_days_pre", "filters", "convs_per_block", "dense",
                       "dropout", "val_frac", "max_train_shards", "shuffle_shards", "seed",
                       "mixed_precision")},
                   devices=[g.name for g in gpus] or ["cpu"], tensorflow=tf.__version__,
