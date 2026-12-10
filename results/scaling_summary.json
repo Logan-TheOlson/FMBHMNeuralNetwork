@@ -1,0 +1,52 @@
+{
+ "note": "A and A+E, Canny labels, 15-20 Gpc test set (100k windows); snr8 = signal windows with optimal SNR >= 8 vs all noise",
+ "test": "data/test_15_20gpc",
+ "runs": {
+  "50k": {
+   "A": {
+    "auc_all": 0.599553604,
+    "auc_snr8": 0.720786557170499,
+    "tpr_snr8_at_0p1pct_fpr": 0.27732529361472347
+   },
+   "A+E": {
+    "auc_all": 0.621204302,
+    "auc_snr8": 0.7656874427395041,
+    "tpr_snr8_at_0p1pct_fpr": 0.344057957971471
+   }
+  },
+  "150k": {
+   "A": {
+    "auc_all": 0.6013565012,
+    "auc_snr8": 0.7271848409305675,
+    "tpr_snr8_at_0p1pct_fpr": 0.2918147864824731
+   },
+   "A+E": {
+    "auc_all": 0.6230582668,
+    "auc_snr8": 0.7726423633172839,
+    "tpr_snr8_at_0p1pct_fpr": 0.3565675201367952
+   }
+  },
+  "500k": {
+   "A": {
+    "auc_all": 0.6108287912,
+    "auc_snr8": 0.7456946577869774,
+    "tpr_snr8_at_0p1pct_fpr": 0.31021914233001846
+   },
+   "A+E": {
+    "auc_all": 0.6273866308,
+    "auc_snr8": 0.7805087737929173,
+    "tpr_snr8_at_0p1pct_fpr": 0.37074202402915896
+   }
+  },
+  "5M": {
+   "A+E": {
+    "auc_all": 0.6554670144,
+    "auc_snr8": 0.8355389659361923,
+    "tpr_snr8_at_0p1pct_fpr": 0.4686585969491068
+   },
+   "A": {
+    "auc_all": 0.638227277848892
+   }
+  }
+ }
+}

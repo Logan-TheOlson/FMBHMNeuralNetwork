@@ -1,0 +1,150 @@
+{
+ "name": "epochs16_100shards",
+ "created": "2026-12-07 03:17:14",
+ "hyperparameters": {
+  "epochs": 16,
+  "batch_size": 64,
+  "lr": 0.0001,
+  "clipnorm": 1.0,
+  "patience": 3,
+  "max_days_pre": 0.0,
+  "min_snr": 0.0,
+  "loss": "mse",
+  "filters": [
+   32,
+   64,
+   64
+  ],
+  "convs_per_block": 2,
+  "dense": [
+   64,
+   64,
+   32
+  ],
+  "dropout": 0.0,
+  "val_frac": 0.1,
+  "max_train_shards": 100,
+  "shuffle_shards": 4,
+  "seed": 0,
+  "mixed_precision": false
+ },
+ "devices": [
+  "/physical_device:GPU:0"
+ ],
+ "tensorflow": "2.22.0-rc0",
+ "train_dataset": {
+  "path": "data/train_250k",
+  "n_shards_used": 100,
+  "n_shards_total": 1000,
+  "n_windows": 500000,
+  "seed": 0,
+  "config": {
+   "format_version": 3,
+   "n_events": 250000,
+   "seed": 0,
+   "shard_events": 250,
+   "n_shards": 1000,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET"
+  }
+ },
+ "test_dataset": {
+  "path": "data/test_15_20gpc",
+  "n_shards_used": 20,
+  "n_shards_total": 20,
+  "n_windows": 100000,
+  "seed": 2,
+  "config": {
+   "format_version": 3,
+   "n_events": 5000,
+   "seed": 2,
+   "shard_events": 250,
+   "n_shards": 20,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET",
+   "dist_gpc": [
+    15.0,
+    20.0
+   ]
+  }
+ },
+ "n_train_shards": 90,
+ "n_val_shards": 10,
+ "models": [
+  {
+   "model": "A + E",
+   "channels": [
+    0,
+    1
+   ],
+   "n_params": 1194049,
+   "train_seconds": 2369.855809900997,
+   "eval_seconds": 34.619463089999044,
+   "history": {
+    "loss": [
+     0.2721267640590668,
+     0.2691327631473541,
+     0.268340528011322,
+     0.26764386892318726,
+     0.26671701669692993,
+     0.2651648223400116,
+     0.26257646083831787
+    ],
+    "val_loss": [
+     0.27014753222465515,
+     0.2695726156234741,
+     0.268360435962677,
+     0.2682790160179138,
+     0.2685539722442627,
+     0.27022162079811096,
+     0.274470716714859
+    ]
+   },
+   "auc": 0.6279768276798967,
+   "tpr": 0.13292114372611402,
+   "fpr": 0.0002398896507606501,
+   "tpr_at_fpr_1pct": 0.1958300818376453,
+   "tpr_at_fpr_0p1pct": 0.16555615583168257,
+   "tpr_by_days_pre_merger": {
+    "0-1d": 0.6735941320293398,
+    "1-3d": 0.5672496984318456,
+    "3-7d": 0.37357089829250184,
+    "7-15d": 0.08220103595826139,
+    "15-30.01d": 0.0019624334174376226
+   },
+   "saved_model": "results/epochs16_100shards_AE.keras"
+  }
+ ]
+}

@@ -10,7 +10,8 @@ where amp_k is the generator's noise amplitude (so a pure-noise window gives rho
 bin and the sum is the standard 4*df*sum|h|^2/S for a rectangular window).
 
     python src/compute_snr.py data/test_15_20gpc          # writes <dir>/snr.npy
-Rows follow the shards' meta rows; noise-only windows get SNR 0.
+Rows follow the shards' meta rows; noise-only windows get SNR 0. Also writes one
+shard_NNNNN_snr.npy per shard.
 """
 import sys
 from multiprocessing import Pool
@@ -63,6 +64,8 @@ if __name__ == "__main__":
         ids = ids[:int(sys.argv[2])]
     with Pool(int(sys.argv[3]) if len(sys.argv) > 3 else 10) as p:
         res = dict(p.imap_unordered(shard_snr, [(d, i) for i in ids]))
+    for i in ids:                                    # per-shard files, used by train_compare.py
+        np.save(shards.shard_path(d, i, "snr"), res[i])
     out = np.concatenate([res[i] for i in ids])
     np.save(f"{d}/snr.npy" if len(sys.argv) <= 2 else f"{d}/snr_partial.npy", out)
     pos = out[out > 0]

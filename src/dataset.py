@@ -47,7 +47,7 @@ from skimage.feature import canny
 
 import shards
 from simulate import gpu_available, mbhb_aet
-from spectrograms import DAY, normalize_batch, power_images
+from spectrograms import DAY, cross_images, normalize_batch, normalize_signed, power_images
 
 DT = 5.0
 WINDOW_DAYS = 10.0
@@ -107,7 +107,29 @@ def random_source(rng, dist_gpc=(1.0, 100.0)):
                 psi=rng.uniform(0, np.pi), phi_ref=rng.uniform(0, 2 * np.pi))
 
 
-def label_and_images(sig, noise, has_signal, xp=np, height=HEIGHT):
+LONG_NPERSEG = 8192          # extra channels: longer FFT segments (11 h, vs 2.8 h)
+SHORT_NPERSEG = 512          # --short-channels: shorter FFT segments (43 min), finer time resolution
+
+
+def extra_channels(x, xp=np, height=HEIGHT):
+    """x = signal + noise, (B, 2, n) -> (B, H, W, 4): [A, E] power at nperseg LONG_NPERSEG,
+    then Re and Im of the A-E cross-spectrum (nperseg 2048)."""
+    b, _, n = x.shape
+    pl = power_images(x.reshape(b * 2, n), DT, height=height, nperseg=LONG_NPERSEG, xp=xp)
+    long_ = normalize_batch(pl, xp).reshape(b, 2, *pl.shape[1:])
+    cr = cross_images(x[:, 0], x[:, 1], DT, height=height, xp=xp)    # (B, 2, H, W)
+    cs = normalize_signed(cr.reshape(b * 2, *cr.shape[2:]), xp).reshape(cr.shape)
+    return xp.concatenate([long_, cs], axis=1).transpose(0, 2, 3, 1)
+
+
+def short_channels(x, xp=np, height=HEIGHT):
+    """x = signal + noise, (B, 2, n) -> (B, H, W, 2): [A, E] power at nperseg SHORT_NPERSEG."""
+    b, _, n = x.shape
+    ps = power_images(x.reshape(b * 2, n), DT, height=height, nperseg=SHORT_NPERSEG, xp=xp)
+    return normalize_batch(ps, xp).reshape(b, 2, *ps.shape[1:]).transpose(0, 2, 3, 1)
+
+
+def label_and_images(sig, noise, has_signal, xp=np, height=HEIGHT, extra=False, short=False):
     """Batched images + targets.
 
     sig, noise: (B, 2, n) windows (xp arrays); has_signal: (B,) bool numpy mask,
@@ -119,6 +141,10 @@ def label_and_images(sig, noise, has_signal, xp=np, height=HEIGHT):
     pn = pn.reshape(b, 2, *pn.shape[1:])                         # (B, 2, H, W)
     img = normalize_batch(pn.reshape(b * 2, *pn.shape[2:]), xp)
     img = img.reshape(pn.shape).transpose(0, 2, 3, 1)            # (B, H, W, 2)
+    if extra:
+        img = xp.concatenate([img, extra_channels(sig + noise, xp, height)], axis=-1)
+    if short:                                                    # channels 6, 7
+        img = xp.concatenate([img, short_channels(sig + noise, xp, height)], axis=-1)
 
     target = np.full(b, -1.0, dtype=np.float32)
     idx_host = np.nonzero(has_signal)[0]
@@ -155,6 +181,11 @@ def build_config(args):
                 canny_high=CANNY_HIGH, canny_dyn_range=CANNY_DYN_RANGE,
                 min_trace_pix=MIN_TRACE_PIX, image_hw=[HEIGHT, 128],
                 noise_psd_source=os.path.basename(SPRITZ), waveform="IMRPhenomD (bbhx), TDI2 AET")
+    if args.extra_channels:
+        cfg["extra_channels"] = f"A,E | A,E nperseg {LONG_NPERSEG} | cross Re,Im"
+        cfg["image_hw"] = [HEIGHT, 128]
+    if args.short_channels:
+        cfg["short_channels"] = f"A,E power at nperseg {SHORT_NPERSEG} (channels 6,7)"
     if (args.dmin, args.dmax) != (1.0, 100.0):       # keep old manifests comparable
         cfg["dist_gpc"] = [args.dmin, args.dmax]
     return cfg
@@ -199,7 +230,9 @@ def generate_shard(i, config, noise, xp, wave_gpu):
         ends = ((tc - pre) / DT).astype(int)
         s = xp.stack([sig[:, end - nwin:end] for end in ends])   # (10, 2, nwin)
         batch = xp.concatenate([s, xp.zeros_like(s)])            # + 10 noise-only
-        img, y = label_and_images(batch, noise.draw(nrng, len(batch)), has_signal, xp)
+        img, y = label_and_images(batch, noise.draw(nrng, len(batch)), has_signal, xp,
+                                  extra=bool(config.get("extra_channels")),
+                                  short=bool(config.get("short_channels")))
         imgs.append(to_host(img.astype(xp.float16)))
         targets.append(y)
         if xp is not np:                     # keep GPU memory small so many processes fit
@@ -221,6 +254,10 @@ def main():
                     help="events per shard (250 -> 5000 windows, ~330 MB)")
     ap.add_argument("--dmin", type=float, default=1.0, help="min luminosity distance [Gpc]")
     ap.add_argument("--dmax", type=float, default=100.0, help="max luminosity distance [Gpc]")
+    ap.add_argument("--extra-channels", action="store_true",
+                    help="6-channel images: [A, E], [A, E] long-FFT power, A-E cross-spectrum Re/Im")
+    ap.add_argument("--short-channels", action="store_true",
+                    help="append [A, E] short-FFT power as channels 6,7 (use with --extra-channels)")
     ap.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     ap.add_argument("--bbhx-cpu", action="store_true",
                     help="with --device cuda: keep the bbhx waveform on the CPU "

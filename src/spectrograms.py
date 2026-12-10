@@ -77,6 +77,47 @@ def power_images(x, dt, height=128, width=128, nperseg=2048, fmin=3e-4, fmax=0.1
     return rows.transpose(0, 2, 1)
 
 
+def cross_images(a, e, dt, height=128, width=128, nperseg=2048, fmin=3e-4, fmax=0.1,
+                 xp=np, chunk=8):
+    """a, e: (B, n) A and E series -> (B, 2, height, width): real and imaginary part of the
+    A-E cross-spectrum A*conj(E) on the same log-spaced rows as power_images.
+
+    The noise in A and E is independent, so the cross-spectrum has zero mean for noise,
+    while a signal (A and E are phase-shifted copies of it) adds a coherent term.
+    """
+    if len(a) > chunk:
+        return xp.concatenate([cross_images(a[i:i + chunk], e[i:i + chunk], dt, height, width,
+                                            nperseg, fmin, fmax, xp, chunk)
+                               for i in range(0, len(a), chunk)])
+    n = a.shape[1]
+    hop = (n - nperseg) // (width - 1)
+    starts = np.arange(width) * hop
+    win = xp.asarray(np.hanning(nperseg))
+    ft = []
+    for x in (a, e):
+        segs = x[:, starts[:, None] + np.arange(nperseg)[None, :]]
+        segs = segs - segs.mean(axis=2, keepdims=True)
+        ft.append(xp.fft.rfft(segs * win, axis=2))
+    cross = ft[0] * xp.conj(ft[1])                                 # (B, width, nfreq)
+    m = _row_matrix(nperseg, dt, height, fmin, fmax, xp)
+    out = []
+    for part in (cross.real, cross.imag):
+        if xp is np:
+            flat = part.reshape(-1, part.shape[-1])
+            r = np.asarray(m @ flat.T).T.reshape(part.shape[0], width, height)
+        else:
+            r = part @ m
+        out.append(r.transpose(0, 2, 1))
+    return xp.stack(out, axis=1)
+
+
+def normalize_signed(x, xp=np):
+    """(B, H, W) signed cross-spectrum rows -> asinh of x / (median |x| of its row), unit std."""
+    scale = xp.median(xp.abs(x), axis=2, keepdims=True) + 1e-300
+    img = xp.arcsinh(x / scale)
+    return (img / (img.std(axis=(1, 2), keepdims=True) + 1e-12)).astype(xp.float32)
+
+
 def power_image(x, dt, **kw):
     """x: 1-D NaN-free series -> (height, width) linear power on log-spaced rows."""
     return power_images(x[None], dt, **kw)[0]

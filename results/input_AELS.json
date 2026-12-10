@@ -1,0 +1,152 @@
+{
+ "name": "input_AELS",
+ "created": "2026-12-10 03:27:44",
+ "hyperparameters": {
+  "epochs": 4,
+  "batch_size": 64,
+  "lr": 0.0001,
+  "clipnorm": 1.0,
+  "patience": 0,
+  "max_days_pre": 0.0,
+  "min_snr": 0.0,
+  "loss": "mse",
+  "filters": [
+   32,
+   64,
+   64
+  ],
+  "convs_per_block": 2,
+  "dense": [
+   64,
+   64,
+   32
+  ],
+  "dropout": 0.0,
+  "val_frac": 0.1,
+  "max_train_shards": null,
+  "shuffle_shards": 4,
+  "seed": 0,
+  "mixed_precision": false
+ },
+ "devices": [
+  "/physical_device:GPU:0"
+ ],
+ "tensorflow": "2.22.0-rc0",
+ "train_dataset": {
+  "path": "data/train_100s",
+  "n_shards_used": 100,
+  "n_shards_total": 100,
+  "n_windows": 500000,
+  "seed": 0,
+  "config": {
+   "format_version": 3,
+   "n_events": 25000,
+   "seed": 0,
+   "shard_events": 250,
+   "n_shards": 100,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET",
+   "extra_channels": "A,E | A,E nperseg 8192 | cross Re,Im",
+   "short_channels": "A,E power at nperseg 512 (channels 6,7)"
+  }
+ },
+ "test_dataset": {
+  "path": "data/test_15_20gpc_s",
+  "n_shards_used": 20,
+  "n_shards_total": 20,
+  "n_windows": 100000,
+  "seed": 2,
+  "config": {
+   "format_version": 3,
+   "n_events": 5000,
+   "seed": 2,
+   "shard_events": 250,
+   "n_shards": 20,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET",
+   "extra_channels": "A,E | A,E nperseg 8192 | cross Re,Im",
+   "short_channels": "A,E power at nperseg 512 (channels 6,7)",
+   "dist_gpc": [
+    15.0,
+    20.0
+   ]
+  }
+ },
+ "n_train_shards": 90,
+ "n_val_shards": 10,
+ "models": [
+  {
+   "model": "A + E + long + short FFT",
+   "channels": [
+    0,
+    1,
+    2,
+    3,
+    6,
+    7
+   ],
+   "n_params": 1195201,
+   "train_seconds": 1670.5601013970008,
+   "eval_seconds": 68.60875972999929,
+   "history": {
+    "loss": [
+     0.2711493670940399,
+     0.2670361399650574,
+     0.2658922076225281,
+     0.26474717259407043
+    ],
+    "val_loss": [
+     0.26771560311317444,
+     0.2668660879135132,
+     0.26622313261032104,
+     0.26584392786026
+    ]
+   },
+   "auc": 0.6351330171941464,
+   "tpr": 0.1756608039698261,
+   "fpr": 0.00041980688883113765,
+   "tpr_at_fpr_1pct": 0.22072153190467614,
+   "tpr_at_fpr_0p1pct": 0.19256858154751186,
+   "tpr_by_days_pre_merger": {
+    "0-1d": 0.7530562347188264,
+    "1-3d": 0.6489746682750301,
+    "3-7d": 0.44766146993318484,
+    "7-15d": 0.1520906838825914,
+    "15-30.01d": 0.014177580199447315
+   },
+   "saved_model": "results/input_AELS_AELS.keras"
+  }
+ ]
+}
