@@ -1,0 +1,180 @@
+{
+ "name": "sweep_30",
+ "created": "2026-11-17 12:05:07",
+ "hyperparameters": {
+  "epochs": 4,
+  "batch_size": 64,
+  "lr": 0.0001,
+  "clipnorm": 1.0,
+  "patience": 2,
+  "max_days_pre": 0.0,
+  "min_snr": 0.0,
+  "loss": "mse",
+  "filters": [
+   32,
+   64,
+   64
+  ],
+  "convs_per_block": 2,
+  "dense": [
+   64,
+   64,
+   32
+  ],
+  "dropout": 0.0,
+  "val_frac": 0.1,
+  "max_train_shards": 30,
+  "shuffle_shards": 4,
+  "seed": 0,
+  "mixed_precision": false
+ },
+ "devices": [
+  "/physical_device:GPU:0"
+ ],
+ "tensorflow": "2.22.0-rc0",
+ "train_dataset": {
+  "path": "data/train_250k",
+  "n_shards_used": 30,
+  "n_shards_total": 1000,
+  "n_windows": 150000,
+  "seed": 0,
+  "config": {
+   "format_version": 3,
+   "n_events": 250000,
+   "seed": 0,
+   "shard_events": 250,
+   "n_shards": 1000,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET"
+  }
+ },
+ "test_dataset": {
+  "path": "data/test_15_20gpc",
+  "n_shards_used": 20,
+  "n_shards_total": 20,
+  "n_windows": 100000,
+  "seed": 2,
+  "config": {
+   "format_version": 3,
+   "n_events": 5000,
+   "seed": 2,
+   "shard_events": 250,
+   "n_shards": 20,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET",
+   "dist_gpc": [
+    15.0,
+    20.0
+   ]
+  }
+ },
+ "n_train_shards": 27,
+ "n_val_shards": 3,
+ "models": [
+  {
+   "model": "A only",
+   "channels": [
+    0
+   ],
+   "n_params": 1193761,
+   "train_seconds": 349.17400874898885,
+   "eval_seconds": 22.41033803697792,
+   "history": {
+    "loss": [
+     0.2782523036003113,
+     0.2744234800338745,
+     0.27311065793037415,
+     0.2716836631298065
+    ],
+    "val_loss": [
+     0.27509891986846924,
+     0.27372196316719055,
+     0.2736756503582001,
+     0.273296982049942
+    ]
+   },
+   "auc": 0.6009638395639485,
+   "tpr": 0.11991516097404806,
+   "fpr": 0.0003998160846010835,
+   "tpr_at_fpr_1pct": 0.15589171018668588,
+   "tpr_at_fpr_0p1pct": 0.12751865858294817,
+   "tpr_by_days_pre_merger": {
+    "0-1d": 0.8386308068459658,
+    "1-3d": 0.6182147165259348,
+    "3-7d": 0.29398663697104677,
+    "7-15d": 0.043465205314916294,
+    "15-30.01d": 0.00048059593896431575
+   },
+   "saved_model": "results/sweep_30_A.keras"
+  },
+  {
+   "model": "A + E",
+   "channels": [
+    0,
+    1
+   ],
+   "n_params": 1194049,
+   "train_seconds": 349.4316473559884,
+   "eval_seconds": 27.968968233995838,
+   "history": {
+    "loss": [
+     0.27604639530181885,
+     0.27113205194473267,
+     0.26954400539398193,
+     0.26782068610191345
+    ],
+    "val_loss": [
+     0.2718985080718994,
+     0.2690403461456299,
+     0.2685203552246094,
+     0.2683061361312866
+    ]
+   },
+   "auc": 0.6226806233592199,
+   "tpr": 0.1509494367409008,
+   "fpr": 0.0005197609099814086,
+   "tpr_at_fpr_1pct": 0.18840666706685075,
+   "tpr_at_fpr_0p1pct": 0.1574124097084659,
+   "tpr_by_days_pre_merger": {
+    "0-1d": 0.8490220048899756,
+    "1-3d": 0.7059710494571774,
+    "3-7d": 0.39123979213066074,
+    "7-15d": 0.0828015914721117,
+    "15-30.01d": 0.003043774280107333
+   },
+   "saved_model": "results/sweep_30_AE.keras"
+  }
+ ]
+}

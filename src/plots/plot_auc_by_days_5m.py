@@ -1,0 +1,52 @@
+"""AUC by days before merger, A only vs A+E, 5M-window (1000-shard) models, for slides.
+
+    python src/plots/plot_auc_by_days_5m.py   # writes results/figures/auc_by_days_5m.png/.svg/.pdf
+Reads results/auc_by_days_5m.json: AUC of the signal windows in each bin against all noise windows,
+over all signals and over signals with SNR >= 8.
+"""
+import json
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+A_COL, AE_COL, INK, MUTE, GRID = "#6EA8F0", "#B9A6EA", "#1F2A37", "#6B7280", "#E5E7EB"
+
+
+def panel(ax, bins, runs, key, title):
+    x, w = np.arange(len(bins)), 0.36
+    for off, model, col, name in ((-w / 2, "A", A_COL, "A only"), (w / 2, "A+E", AE_COL, "A + E")):
+        vals = runs[model][key]
+        for r, v in zip(ax.bar(x + off, vals, w, color=col, label=name, zorder=3), vals):
+            ax.text(r.get_x() + r.get_width() / 2, v + 0.007, f"{v:.2f}", ha="center", va="bottom",
+                    fontsize=11, color=INK)
+    ax.set_xticks(x, bins)
+    ax.set_ylim(0.5, 1.0)
+    ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+    ax.grid(axis="y", color=GRID, zorder=0)
+    ax.set_axisbelow(True)
+    for s in ("top", "right", "left"):
+        ax.spines[s].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+    ax.tick_params(axis="both", length=0, labelsize=11, labelcolor=MUTE)
+    ax.set_ylabel("AUC", color=MUTE, fontsize=11)
+    ax.set_xlabel("Days before merger", color=MUTE, fontsize=11, labelpad=8)
+    ax.set_title(title, loc="left", fontsize=14, color=INK, fontweight="bold", pad=14)
+
+
+def main():
+    d = json.load(open("results/auc_by_days_5m.json"))
+    fig, a0 = plt.subplots(1, 1, figsize=(7.5, 5.6))
+    fig.patch.set_facecolor("white")
+    panel(a0, d["bins"], d["runs"], "all", "")
+    a0.legend(loc="upper right", frameon=False, fontsize=12, labelcolor=INK)
+    fig.tight_layout()
+    stem = "results/figures/auc_by_days_5m"
+    fig.savefig(stem + ".png", dpi=200, facecolor="white")
+    fig.savefig(stem + ".pdf", facecolor="white")
+    plt.rcParams["svg.fonttype"] = "path"
+    fig.savefig(stem + ".svg", facecolor="white")
+    print("wrote", stem + ".png/.svg/.pdf")
+
+
+if __name__ == "__main__":
+    main()

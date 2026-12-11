@@ -7,6 +7,8 @@ the segment start (bbhx puts the coalescence at absolute time t_ref).
 Times are absolute seconds on the LISA orbit clock; `t_start` is the absolute
 time of the first sample of the segment.
 """
+import inspect
+
 import numpy as np
 from bbhx.waveformbuild import BBHWaveformFD
 
@@ -16,21 +18,37 @@ YEAR = 31558149.763545603     # s, as in the Spritz catalog
 _waves = {}
 
 
+# bbhx >= 1.2 picks the backend with force_backend=; older releases take use_gpu=.
+_NEW_API = "force_backend" in inspect.signature(BBHWaveformFD.__init__).parameters
+
+
 def gpu_available():
     """True if bbhx was built with CUDA support and a CUDA device is visible."""
     try:
         import cupy
+        if cupy.cuda.runtime.getDeviceCount() == 0:
+            return False
+        if _NEW_API:
+            import bbhx
+            return bool(bbhx.has_backend("cuda12x"))
         import bbhx.waveformbuild as wb
-        return hasattr(wb, "direct_sum_wrap_gpu") and cupy.cuda.runtime.getDeviceCount() > 0
+        return hasattr(wb, "direct_sum_wrap_gpu")
     except Exception:
         return False
 
 
 def _generator(use_gpu=False):
     if use_gpu not in _waves:
+        resp = dict(TDItag="AET", tdi2=True)
+        if _NEW_API:
+            from lisatools.detector import EqualArmlengthOrbits   # orbits must share the backend
+            backend = "cuda12x" if use_gpu else "cpu"
+            resp["orbits"] = EqualArmlengthOrbits(force_backend=backend)
+            kw = dict(force_backend=backend)
+        else:
+            kw = dict(use_gpu=use_gpu)
         _waves[use_gpu] = BBHWaveformFD(amp_phase_kwargs=dict(run_phenomd=True),
-                                        response_kwargs=dict(TDItag="AET", tdi2=True),
-                                        use_gpu=use_gpu)
+                                        response_kwargs=resp, **kw)
     return _waves[use_gpu]
 
 

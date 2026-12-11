@@ -6,13 +6,13 @@ Target/loss as in the paper: regress the trace's vertical pixel position
 (positive) or -1 (no signal), MSE; detection = output > 0. Positives are
 up-weighted so the (rarer) positive class carries equal total weight.
 
-    python src/train_compare.py --train data/train_125k --test data/test_5k --name baseline
-    python src/train_compare.py --train data/train_125k --test data/test_5k --name lr3e-4 --lr 3e-4
-    python src/train_compare.py ... --name wide --filters 64,128,128 --dropout 0.2
+    python src/training/train_compare.py --train data/train_125k --test data/test_5k --name baseline
+    python src/training/train_compare.py --train data/train_125k --test data/test_5k --name lr3e-4 --lr 3e-4
+    python src/training/train_compare.py ... --name wide --filters 64,128,128 --dropout 0.2
 
 Each run writes results/<name>.json with the hyperparameters, dataset configs,
 per-epoch loss history, timings and metrics, so runs can be compared afterwards:
-    python src/compare_runs.py results/baseline.json results/lr3e-4.json
+    python src/training/compare_runs.py results/baseline.json results/lr3e-4.json
 
 Validation uses the last --val-frac of the training SHARDS (whole events), so no
 event's windows are split between training and validation.
@@ -25,10 +25,22 @@ import time
 import numpy as np
 import tensorflow as tf
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+
 from detection_cnn import build_detection_cnn
 from shards import ShardedDataset
 
-MODELS = {"A": ("A only", [0]), "AE": ("A + E", [0, 1])}
+MODELS = {"A": ("A only", [0]), "AE": ("A + E", [0, 1]),
+          # need a dataset made with dataset.py --extra-channels (6 channels)
+          "AEL": ("A + E + long FFT", [0, 1, 2, 3]), "AEX": ("A + E + cross-spectrum", [0, 1, 4, 5]),
+          "AELX": ("A + E + long FFT + cross", [0, 1, 2, 3, 4, 5]),
+          # need an 8-channel dataset (dataset.py --extra-channels --short-channels)
+          "AES": ("A + E + short FFT", [0, 1, 6, 7]),
+          "AELS": ("A + E + long + short FFT", [0, 1, 2, 3, 6, 7]),
+          "AEXS": ("A + E + cross + short FFT", [0, 1, 4, 5, 6, 7]),
+          "AELXS": ("A + E + long + cross + short FFT", [0, 1, 2, 3, 4, 5, 6, 7])}
 
 
 def auc(score, pos):
@@ -50,16 +62,35 @@ def ints(text):
     return tuple(int(v) for v in text.split(",") if v)
 
 
-def batches(ds, shard_ids, sl, batch_size, pos_weight, rng, shuffle, group):
+def selector(ds, args):
+    """sel(i) -> (keep mask, targets) for shard i.
+
+    --max-days-pre drops signal windows too early before merger; --min-snr drops signal
+    windows below that optimal SNR (needs shard_*_snr.npy from compute_snr.py). With
+    --loss bce the target is 1 for a signal window and 0 for noise, else the Canny target.
+    """
+    def sel(i):
+        y, meta = ds.load(i, ("y", "meta"))
+        sig = meta[:, 5] == 1
+        keep = np.ones(len(y), bool)
+        if args.max_days_pre:
+            keep &= ~sig | (meta[:, 1] < args.max_days_pre)
+        if args.min_snr:
+            keep &= ~sig | (ds.load(i, ("snr",))[0] >= args.min_snr)
+        return keep, (sig.astype(np.float32) if args.loss == "bce" else y)
+    return sel
+
+
+def batches(ds, shard_ids, sl, batch_size, pos_weight, rng, shuffle, group, sel):
     """Yield (x, y, w) batches, loading `group` shards into RAM at a time and
     shuffling across them (shard order is shuffled every epoch too)."""
     ids = list(shard_ids)
     if shuffle:
         rng.shuffle(ids)
     for g in range(0, len(ids), group):
-        parts = [ds.load(i, ("x", "y")) for i in ids[g:g + group]]
-        x = np.concatenate([p[0] for p in parts])
-        y = np.concatenate([p[1] for p in parts])
+        parts = [(ds.load(i, ("x",))[0],) + sel(i) for i in ids[g:g + group]]
+        x = np.concatenate([x[k] for x, k, _ in parts])
+        y = np.concatenate([y[k] for _, k, y in parts])
         del parts
         order = rng.permutation(len(y)) if shuffle else np.arange(len(y))
         for k in range(0, len(order), batch_size):
@@ -77,7 +108,7 @@ def make_tf_dataset(ds, shard_ids, sl, args, pos_weight, rng, shuffle):
         sig = sig[:2]
     gen = lambda: ((b[:2] if not shuffle else b) for b in
                    batches(ds, shard_ids, sl, args.batch_size, pos_weight, rng, shuffle,
-                           args.shuffle_shards))
+                           args.shuffle_shards, selector(ds, args)))
     return tf.data.Dataset.from_generator(gen, output_signature=sig).prefetch(2)
 
 
@@ -113,9 +144,11 @@ def run(key, train, val_ids, train_ids, test, args, rng_seed):
     model = build_detection_cnn(h, w, n_channels=len(sl), filters=args.filters,
                                 convs_per_block=args.convs_per_block, dense=args.dense,
                                 dropout=args.dropout)
-    model.compile(tf.keras.optimizers.Adam(args.lr), loss="mse")
+    loss = tf.keras.losses.BinaryCrossentropy(from_logits=True) if args.loss == "bce" else "mse"
+    model.compile(tf.keras.optimizers.Adam(args.lr, clipnorm=args.clipnorm or None), loss=loss)
 
-    y_train = train.labels(train_ids)
+    sel = selector(train, args)
+    y_train = np.concatenate([y[k] for k, y in map(sel, train_ids)])
     pos_weight = float((y_train <= 0).sum() / max((y_train > 0).sum(), 1))
     rng = np.random.default_rng(rng_seed)            # same data order for every model
     train_ds = make_tf_dataset(train, train_ids, sl, args, pos_weight, rng, True)
@@ -125,7 +158,12 @@ def run(key, train, val_ids, train_ids, test, args, rng_seed):
     print(f"\n=== {name}: {model.count_params():,} params, {len(y_train):,} train windows "
           f"({(y_train > 0).mean():.1%} positive), pos_weight {pos_weight:.2f}", flush=True)
     t0 = time.perf_counter()
-    hist = model.fit(train_ds, validation_data=val_ds, epochs=args.epochs, verbose=2)
+    cbs = [tf.keras.callbacks.TerminateOnNaN()]            # a NaN run is dead: stop at once
+    if args.patience and val_ds is not None:
+        cbs.append(tf.keras.callbacks.EarlyStopping(patience=args.patience,
+                                                    restore_best_weights=True, verbose=1))
+    hist = model.fit(train_ds, validation_data=val_ds, epochs=args.epochs, verbose=2,
+                     callbacks=cbs)
     train_s = time.perf_counter() - t0
     t0 = time.perf_counter()
     out, y, meta = evaluate(model, test, sl, args.batch_size * 4)
@@ -160,6 +198,15 @@ def main():
     ap.add_argument("--convs-per-block", type=int, default=2)
     ap.add_argument("--dense", type=ints, default=(64, 64, 32), help="hidden Dense units")
     ap.add_argument("--dropout", type=float, default=0.0)
+    ap.add_argument("--patience", type=int, default=0,
+                    help="early-stop after this many epochs without val_loss improvement (0 = off)")
+    ap.add_argument("--max-days-pre", type=float, default=0.0,
+                    help="train/validate only on positives within this many days of merger (0 = all)")
+    ap.add_argument("--min-snr", type=float, default=0.0,
+                    help="drop signal windows below this optimal SNR from training/validation")
+    ap.add_argument("--loss", choices=("mse", "bce"), default="mse",
+                    help="mse: paper's position regression; bce: signal-vs-noise logit (detect = output > 0)")
+    ap.add_argument("--clipnorm", type=float, default=0.0, help="gradient-norm clipping (0 = off)")
     # data / run
     ap.add_argument("--val-frac", type=float, default=0.1, help="fraction of train SHARDS")
     ap.add_argument("--max-train-shards", type=int, help="use only the first N shards")
@@ -198,7 +245,7 @@ def main():
                for k in args.models.split(",")]
     record = dict(name=args.name, created=time.strftime("%Y-%m-%d %H:%M:%S"),
                   hyperparameters={k: getattr(args, k) for k in (
-                      "epochs", "batch_size", "lr", "filters", "convs_per_block", "dense",
+                      "epochs", "batch_size", "lr", "clipnorm", "patience", "max_days_pre", "min_snr", "loss", "filters", "convs_per_block", "dense",
                       "dropout", "val_frac", "max_train_shards", "shuffle_shards", "seed",
                       "mixed_precision")},
                   devices=[g.name for g in gpus] or ["cpu"], tensorflow=tf.__version__,

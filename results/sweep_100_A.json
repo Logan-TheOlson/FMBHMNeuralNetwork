@@ -1,0 +1,143 @@
+{
+ "name": "sweep_100_A",
+ "created": "2026-11-17 12:25:05",
+ "hyperparameters": {
+  "epochs": 4,
+  "batch_size": 64,
+  "lr": 0.0001,
+  "clipnorm": 1.0,
+  "patience": 2,
+  "max_days_pre": 0.0,
+  "min_snr": 0.0,
+  "loss": "mse",
+  "filters": [
+   32,
+   64,
+   64
+  ],
+  "convs_per_block": 2,
+  "dense": [
+   64,
+   64,
+   32
+  ],
+  "dropout": 0.0,
+  "val_frac": 0.1,
+  "max_train_shards": 100,
+  "shuffle_shards": 4,
+  "seed": 0,
+  "mixed_precision": false
+ },
+ "devices": [
+  "/physical_device:GPU:0"
+ ],
+ "tensorflow": "2.22.0-rc0",
+ "train_dataset": {
+  "path": "data/train_250k",
+  "n_shards_used": 100,
+  "n_shards_total": 1000,
+  "n_windows": 500000,
+  "seed": 0,
+  "config": {
+   "format_version": 3,
+   "n_events": 250000,
+   "seed": 0,
+   "shard_events": 250,
+   "n_shards": 1000,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET"
+  }
+ },
+ "test_dataset": {
+  "path": "data/test_15_20gpc",
+  "n_shards_used": 20,
+  "n_shards_total": 20,
+  "n_windows": 100000,
+  "seed": 2,
+  "config": {
+   "format_version": 3,
+   "n_events": 5000,
+   "seed": 2,
+   "shard_events": 250,
+   "n_shards": 20,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET",
+   "dist_gpc": [
+    15.0,
+    20.0
+   ]
+  }
+ },
+ "n_train_shards": 90,
+ "n_val_shards": 10,
+ "models": [
+  {
+   "model": "A only",
+   "channels": [
+    0
+   ],
+   "n_params": 1193761,
+   "train_seconds": 1169.4601660580083,
+   "eval_seconds": 23.70543601299869,
+   "history": {
+    "loss": [
+     0.2749510407447815,
+     0.27247315645217896,
+     0.27184396982192993,
+     0.2712125778198242
+    ],
+    "val_loss": [
+     0.27278733253479004,
+     0.27328747510910034,
+     0.271563857793808,
+     0.27158769965171814
+    ]
+   },
+   "auc": 0.6104316371673344,
+   "tpr": 0.1174940472617404,
+   "fpr": 1.9990804230054175e-05,
+   "tpr_at_fpr_1pct": 0.16525601776817336,
+   "tpr_at_fpr_0p1pct": 0.13532224823418773,
+   "tpr_by_days_pre_merger": {
+    "0-1d": 0.7970660146699267,
+    "1-3d": 0.5838359469240049,
+    "3-7d": 0.29784706755753526,
+    "7-15d": 0.04609263568801141,
+    "15-30.01d": 0.00048059593896431575
+   },
+   "saved_model": "results/sweep_100_A_A.keras"
+  }
+ ]
+}

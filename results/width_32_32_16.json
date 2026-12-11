@@ -1,0 +1,144 @@
+{
+ "name": "width_32_32_16",
+ "created": "2026-12-05 02:19:34",
+ "hyperparameters": {
+  "epochs": 4,
+  "batch_size": 64,
+  "lr": 0.0001,
+  "clipnorm": 1.0,
+  "patience": 0,
+  "max_days_pre": 0.0,
+  "min_snr": 0.0,
+  "loss": "mse",
+  "filters": [
+   32,
+   64,
+   64
+  ],
+  "convs_per_block": 2,
+  "dense": [
+   32,
+   32,
+   16
+  ],
+  "dropout": 0.0,
+  "val_frac": 0.1,
+  "max_train_shards": 100,
+  "shuffle_shards": 4,
+  "seed": 0,
+  "mixed_precision": false
+ },
+ "devices": [
+  "/physical_device:GPU:0"
+ ],
+ "tensorflow": "2.22.0-rc0",
+ "train_dataset": {
+  "path": "data/train_250k",
+  "n_shards_used": 100,
+  "n_shards_total": 1000,
+  "n_windows": 500000,
+  "seed": 0,
+  "config": {
+   "format_version": 3,
+   "n_events": 250000,
+   "seed": 0,
+   "shard_events": 250,
+   "n_shards": 1000,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET"
+  }
+ },
+ "test_dataset": {
+  "path": "data/test_15_20gpc",
+  "n_shards_used": 20,
+  "n_shards_total": 20,
+  "n_windows": 100000,
+  "seed": 2,
+  "config": {
+   "format_version": 3,
+   "n_events": 5000,
+   "seed": 2,
+   "shard_events": 250,
+   "n_shards": 20,
+   "windows_per_event": 10,
+   "dt": 5.0,
+   "window_days": 10.0,
+   "seg_pre_days": 41.0,
+   "seg_post_days": 1.0,
+   "max_pre_merger_days": 30.0,
+   "label_method": "canny",
+   "canny_sigma": 1.0,
+   "canny_low": 0.1,
+   "canny_high": 0.2,
+   "canny_dyn_range": 4.0,
+   "min_trace_pix": 20,
+   "image_hw": [
+    128,
+    128
+   ],
+   "noise_psd_source": "LDC2_spritz_mbhb1_training_v2.h5",
+   "waveform": "IMRPhenomD (bbhx), TDI2 AET",
+   "dist_gpc": [
+    15.0,
+    20.0
+   ]
+  }
+ },
+ "n_train_shards": 90,
+ "n_val_shards": 10,
+ "models": [
+  {
+   "model": "A + E",
+   "channels": [
+    0,
+    1
+   ],
+   "n_params": 665057,
+   "train_seconds": 1238.7206454629995,
+   "eval_seconds": 33.01458016700053,
+   "history": {
+    "loss": [
+     0.2723543345928192,
+     0.26914143562316895,
+     0.26844725012779236,
+     0.2678215801715851
+    ],
+    "val_loss": [
+     0.27004167437553406,
+     0.26947394013404846,
+     0.26829472184181213,
+     0.2682783603668213
+    ]
+   },
+   "auc": 0.62626290131723,
+   "tpr": 0.1522900534245753,
+   "fpr": 0.0003798252803710293,
+   "tpr_at_fpr_1pct": 0.19210836985013105,
+   "tpr_at_fpr_0p1pct": 0.1617343978229986,
+   "tpr_by_days_pre_merger": {
+    "0-1d": 0.8801955990220048,
+    "1-3d": 0.7077804583835947,
+    "3-7d": 0.3928730512249443,
+    "7-15d": 0.0841528413782749,
+    "15-30.01d": 0.0022828307100804996
+   },
+   "saved_model": "results/width_32_32_16_AE.keras"
+  }
+ ]
+}

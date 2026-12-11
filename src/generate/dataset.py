@@ -10,12 +10,15 @@ Noise: Gaussian, with the A and E PSDs measured from the Spritz mbhb1 `clean`
 data (first 25 days, where the signal is negligible). This includes the TDI-2
 shape and the anti-aliasing filter. A and E noise are independent.
 
-Labels (paper: vertical position of the dark trace in the NOISE-FREE
-spectrogram, found with Canny edge detection; negative = no signal). Here, as
-a simplification: trace pixels are those where the noise-free signal power in
-the A+E image exceeds TRACE_THRESH x the window's per-row noise power; the
-target is the mean row of those pixels / height (in (0, 1]), or -1 if fewer
-than MIN_TRACE_PIX pixels qualify. Detection = network output > 0.
+Labels, as in the paper: the vertical position of the trace in the NOISE-FREE
+spectrogram, found with Canny edge detection (negative = no signal). The paper
+gives no Canny settings, so these are my choices: the noise-free A+E power
+image is log10-scaled, floored CANNY_DYN_RANGE decades below its maximum and
+mapped to [0, 1]; skimage's Canny runs on it with sigma CANNY_SIGMA and
+hysteresis thresholds CANNY_LOW/CANNY_HIGH. The target is the mean row of the
+edge pixels / height (in (0, 1]), or -1 if fewer than MIN_TRACE_PIX edge pixels
+are found. Detection = network output > 0. Labels do not depend on the noise
+realisation, so a faint trace is still labelled positive, as in the paper.
 
 Source priors (my choices; the paper only states 1e5-1e7 Msun masses and
 distances up to 100 Gpc): detector-frame component masses log-uniform in
@@ -25,8 +28,8 @@ orientation; luminosity distance uniform in [1, 100] Gpc.
 Output is a directory of shards (see shards.py), generated once and reused by
 every training run, so hyperparameter setups are compared on identical data.
 
-    python src/dataset.py --events 125000 --seed 0 --out data/train_125k
-    python src/dataset.py --events 5000   --seed 1 --out data/test_5k
+    python src/generate/dataset.py --events 125000 --seed 0 --out data/train_125k
+    python src/generate/dataset.py --events 5000   --seed 1 --out data/test_5k
 
 Resumable (finished shards are skipped). Run several processes at once with
 --part I/N (process I of N takes shards I, I+N, ...). --device cuda moves the
@@ -40,10 +43,15 @@ import time
 
 import h5py
 import numpy as np
+from skimage.feature import canny
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 import shards
 from simulate import gpu_available, mbhb_aet
-from spectrograms import DAY, normalize_batch, power_images
+from spectrograms import DAY, cross_images, normalize_batch, normalize_signed, power_images
 
 DT = 5.0
 WINDOW_DAYS = 10.0
@@ -51,7 +59,10 @@ SEG_PRE_DAYS = 41.0          # simulated segment starts this long before merger
 SEG_POST_DAYS = 1.0          # ... and ends this long after it
 WINDOWS_PER_EVENT = 10
 MAX_PRE_MERGER_DAYS = 30.0   # window end drawn from [-30 d, -5 min]
-TRACE_THRESH = 0.1
+CANNY_SIGMA = 1.0
+CANNY_LOW = 0.1
+CANNY_HIGH = 0.2
+CANNY_DYN_RANGE = 4.0        # decades of dynamic range kept in the noise-free image
 MIN_TRACE_PIX = 20
 HEIGHT = 128
 SPRITZ = "data/LDC2_spritz_mbhb1_training_v2.h5"
@@ -90,17 +101,39 @@ class Noise:
         return self.xp.fft.irfft(self.amp * z, n=self.n, axis=-1)
 
 
-def random_source(rng):
+def random_source(rng, dist_gpc=(1.0, 100.0)):
     m = np.sort(10 ** rng.uniform(5, 7, 2))[::-1]
     return dict(m1=m[0], m2=m[1],
                 chi1=rng.uniform(-0.9, 0.9), chi2=rng.uniform(-0.9, 0.9),
-                dist_mpc=rng.uniform(1e3, 1e5),
+                dist_mpc=rng.uniform(1e3 * dist_gpc[0], 1e3 * dist_gpc[1]),
                 inc=np.arccos(rng.uniform(-1, 1)),
                 lam=rng.uniform(0, 2 * np.pi), beta=np.arcsin(rng.uniform(-1, 1)),
                 psi=rng.uniform(0, np.pi), phi_ref=rng.uniform(0, 2 * np.pi))
 
 
-def label_and_images(sig, noise, has_signal, xp=np, height=HEIGHT):
+LONG_NPERSEG = 8192          # extra channels: longer FFT segments (11 h, vs 2.8 h)
+SHORT_NPERSEG = 512          # --short-channels: shorter FFT segments (43 min), finer time resolution
+
+
+def extra_channels(x, xp=np, height=HEIGHT):
+    """x = signal + noise, (B, 2, n) -> (B, H, W, 4): [A, E] power at nperseg LONG_NPERSEG,
+    then Re and Im of the A-E cross-spectrum (nperseg 2048)."""
+    b, _, n = x.shape
+    pl = power_images(x.reshape(b * 2, n), DT, height=height, nperseg=LONG_NPERSEG, xp=xp)
+    long_ = normalize_batch(pl, xp).reshape(b, 2, *pl.shape[1:])
+    cr = cross_images(x[:, 0], x[:, 1], DT, height=height, xp=xp)    # (B, 2, H, W)
+    cs = normalize_signed(cr.reshape(b * 2, *cr.shape[2:]), xp).reshape(cr.shape)
+    return xp.concatenate([long_, cs], axis=1).transpose(0, 2, 3, 1)
+
+
+def short_channels(x, xp=np, height=HEIGHT):
+    """x = signal + noise, (B, 2, n) -> (B, H, W, 2): [A, E] power at nperseg SHORT_NPERSEG."""
+    b, _, n = x.shape
+    ps = power_images(x.reshape(b * 2, n), DT, height=height, nperseg=SHORT_NPERSEG, xp=xp)
+    return normalize_batch(ps, xp).reshape(b, 2, *ps.shape[1:]).transpose(0, 2, 3, 1)
+
+
+def label_and_images(sig, noise, has_signal, xp=np, height=HEIGHT, extra=False, short=False):
     """Batched images + targets.
 
     sig, noise: (B, 2, n) windows (xp arrays); has_signal: (B,) bool numpy mask,
@@ -112,6 +145,10 @@ def label_and_images(sig, noise, has_signal, xp=np, height=HEIGHT):
     pn = pn.reshape(b, 2, *pn.shape[1:])                         # (B, 2, H, W)
     img = normalize_batch(pn.reshape(b * 2, *pn.shape[2:]), xp)
     img = img.reshape(pn.shape).transpose(0, 2, 3, 1)            # (B, H, W, 2)
+    if extra:
+        img = xp.concatenate([img, extra_channels(sig + noise, xp, height)], axis=-1)
+    if short:                                                    # channels 6, 7
+        img = xp.concatenate([img, short_channels(sig + noise, xp, height)], axis=-1)
 
     target = np.full(b, -1.0, dtype=np.float32)
     idx_host = np.nonzero(has_signal)[0]
@@ -119,15 +156,18 @@ def label_and_images(sig, noise, has_signal, xp=np, height=HEIGHT):
     if len(idx_host):
         ps = power_images(sig[idx].reshape(len(idx_host) * 2, n), DT, height=height, xp=xp)
         ps = ps.reshape(len(idx_host), 2, *ps.shape[1:]).sum(axis=1)  # A + E, (K, H, W)
-        floor = (xp.median(pn[idx, 0], axis=2, keepdims=True)
-                 + xp.median(pn[idx, 1], axis=2, keepdims=True))
-        trace = ps > TRACE_THRESH * floor
-        per_row = trace.sum(axis=2)                              # (K, H)
-        count = per_row.sum(axis=1)
-        mean_row = (per_row * xp.arange(per_row.shape[1])).sum(axis=1) / xp.maximum(count, 1)
-        count, mean_row = to_host(count), to_host(mean_row)
-        ok = count >= MIN_TRACE_PIX
-        target[idx_host[ok]] = (mean_row[ok] / height).astype(np.float32)
+        lg = xp.log10(ps + 1e-300)
+        top = lg.max(axis=(1, 2), keepdims=True)
+        lg = (xp.maximum(lg, top - CANNY_DYN_RANGE) - (top - CANNY_DYN_RANGE)) / CANNY_DYN_RANGE
+        lg = to_host(lg.astype(xp.float32))
+        rows = np.arange(height)
+        for k, i in enumerate(idx_host):
+            edges = canny(lg[k], sigma=CANNY_SIGMA, low_threshold=CANNY_LOW,
+                          high_threshold=CANNY_HIGH)
+            per_row = edges.sum(axis=1)
+            count = per_row.sum()
+            if count >= MIN_TRACE_PIX:
+                target[i] = (per_row * rows).sum() / count / height
     return img, target
 
 
@@ -137,13 +177,22 @@ def to_host(a):
 
 def build_config(args):
     n_shards = math.ceil(args.events / args.shard_events)
-    return dict(format_version=2, n_events=args.events, seed=args.seed,
+    cfg = dict(format_version=3, n_events=args.events, seed=args.seed,
                 shard_events=args.shard_events, n_shards=n_shards,
                 windows_per_event=WINDOWS_PER_EVENT, dt=DT, window_days=WINDOW_DAYS,
                 seg_pre_days=SEG_PRE_DAYS, seg_post_days=SEG_POST_DAYS,
-                max_pre_merger_days=MAX_PRE_MERGER_DAYS, trace_thresh=TRACE_THRESH,
+                max_pre_merger_days=MAX_PRE_MERGER_DAYS, label_method="canny", canny_sigma=CANNY_SIGMA, canny_low=CANNY_LOW,
+                canny_high=CANNY_HIGH, canny_dyn_range=CANNY_DYN_RANGE,
                 min_trace_pix=MIN_TRACE_PIX, image_hw=[HEIGHT, 128],
                 noise_psd_source=os.path.basename(SPRITZ), waveform="IMRPhenomD (bbhx), TDI2 AET")
+    if args.extra_channels:
+        cfg["extra_channels"] = f"A,E | A,E nperseg {LONG_NPERSEG} | cross Re,Im"
+        cfg["image_hw"] = [HEIGHT, 128]
+    if args.short_channels:
+        cfg["short_channels"] = f"A,E power at nperseg {SHORT_NPERSEG} (channels 6,7)"
+    if (args.dmin, args.dmax) != (1.0, 100.0):       # keep old manifests comparable
+        cfg["dist_gpc"] = [args.dmin, args.dmax]
+    return cfg
 
 
 def init_manifest(out, config):
@@ -176,7 +225,7 @@ def generate_shard(i, config, noise, xp, wave_gpu):
     has_signal = np.arange(2 * WINDOWS_PER_EVENT) < WINDOWS_PER_EVENT
     imgs, targets, meta = [], [], []
     for ev in range(n_ev):
-        src = random_source(rng)
+        src = random_source(rng, tuple(config.get("dist_gpc", (1.0, 100.0))))
         a, e, _ = mbhb_aet(src["m1"], src["m2"], src["chi1"], src["chi2"],
                            src["dist_mpc"], src["inc"], src["lam"], src["beta"],
                            src["psi"], src["phi_ref"], tc, nseg, DT, 0.0, use_gpu=wave_gpu)
@@ -185,9 +234,13 @@ def generate_shard(i, config, noise, xp, wave_gpu):
         ends = ((tc - pre) / DT).astype(int)
         s = xp.stack([sig[:, end - nwin:end] for end in ends])   # (10, 2, nwin)
         batch = xp.concatenate([s, xp.zeros_like(s)])            # + 10 noise-only
-        img, y = label_and_images(batch, noise.draw(nrng, len(batch)), has_signal, xp)
+        img, y = label_and_images(batch, noise.draw(nrng, len(batch)), has_signal, xp,
+                                  extra=bool(config.get("extra_channels")),
+                                  short=bool(config.get("short_channels")))
         imgs.append(to_host(img.astype(xp.float16)))
         targets.append(y)
+        if xp is not np:                     # keep GPU memory small so many processes fit
+            xp.get_default_memory_pool().free_all_blocks()
         gev = i * config["shard_events"] + ev
         for w in (1, 0):                                         # matches batch order
             for k in range(WINDOWS_PER_EVENT):
@@ -203,6 +256,12 @@ def main():
     ap.add_argument("--out", required=True, help="output dataset directory")
     ap.add_argument("--shard-events", type=int, default=250,
                     help="events per shard (250 -> 5000 windows, ~330 MB)")
+    ap.add_argument("--dmin", type=float, default=1.0, help="min luminosity distance [Gpc]")
+    ap.add_argument("--dmax", type=float, default=100.0, help="max luminosity distance [Gpc]")
+    ap.add_argument("--extra-channels", action="store_true",
+                    help="6-channel images: [A, E], [A, E] long-FFT power, A-E cross-spectrum Re/Im")
+    ap.add_argument("--short-channels", action="store_true",
+                    help="append [A, E] short-FFT power as channels 6,7 (use with --extra-channels)")
     ap.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     ap.add_argument("--bbhx-cpu", action="store_true",
                     help="with --device cuda: keep the bbhx waveform on the CPU "
