@@ -1,6 +1,6 @@
 """Look at the Spritz mbhb1 validation file before running any model on it.
 
-    python src/inspect_mbhb1.py            # writes results/figures/mbhb1_inspect.png
+    python src/validation/inspect_mbhb1.py            # writes results/figures/mbhb1_inspect.png
 Top: daily RMS of TDI A for the observed-clean series and the noise-free signal.
 Bottom: model-style 128x128 images (the same pipeline as training) of A for two windows
 (ending at the merger, and 10 days earlier) from the clean series and from the signal alone.
@@ -10,6 +10,10 @@ import sys
 import h5py
 import matplotlib.pyplot as plt
 import numpy as np
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 from spectrograms import DAY, power_image, normalize, to_ae
 

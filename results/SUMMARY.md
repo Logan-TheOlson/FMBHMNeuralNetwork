@@ -12,7 +12,7 @@ sources at 15-20 Gpc) unless noted. Dataset: 250k events x 20 windows (10 signal
 
 ## Detection vs optimal SNR (`full250k_AE`, 15-20 Gpc test set)
 
-SNR is the matched-filter SNR of the 10-day window (`src/compute_snr.py`, Gaussian noise from the
+SNR is the matched-filter SNR of the 10-day window (`src/generate/compute_snr.py`, Gaussian noise from the
 Spritz mbhb1 PSD). The SNR arrays are written next to each test set (`snr.npy`, not tracked).
 
 | SNR | share of signal windows | TPR @ 0.1% FPR | AUC vs noise |

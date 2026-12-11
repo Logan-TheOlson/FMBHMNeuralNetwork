@@ -1,7 +1,7 @@
-"""Detection rate by days before merger, A only vs A+E, 5M-window (1000-shard) models, for slides.
+"""Detection rate by days before merger, A only vs A+E, 500k-window (100-shard) models, for slides.
 
-    python src/plot_detection_by_days.py   # writes results/figures/detection_by_days_5m.png/.svg/.pdf
-Reads results/detection_by_days_5m.json: % of signal windows scored above the threshold that gives
+    python src/plots/plot_detection_by_days.py   # writes results/figures/detection_by_days_500k.png/.svg/.pdf
+Reads results/detection_by_days_500k.json: % of signal windows scored above the threshold that gives
 0.1% false alarms on noise windows,.
 """
 import json
@@ -34,13 +34,13 @@ def panel(ax, bins, runs, key, title):
 
 
 def main():
-    d = json.load(open("results/detection_by_days_5m.json"))
+    d = json.load(open("results/detection_by_days_500k.json"))
     fig, a0 = plt.subplots(1, 1, figsize=(7.5, 5.6))
     fig.patch.set_facecolor("white")
     panel(a0, d["bins"], d["runs"], "all", "")
     a0.legend(loc="upper right", frameon=False, fontsize=12, labelcolor=INK)
     fig.tight_layout()
-    stem = "results/figures/detection_by_days_5m"
+    stem = "results/figures/detection_by_days_500k"
     fig.savefig(stem + ".png", dpi=200, facecolor="white")
     fig.savefig(stem + ".pdf", facecolor="white")
     plt.rcParams["svg.fonttype"] = "path"

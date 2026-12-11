@@ -1,6 +1,6 @@
 """Print a side-by-side table of train_compare.py result files.
 
-    python src/compare_runs.py results/*.json
+    python src/training/compare_runs.py results/*.json
 """
 import json
 import sys

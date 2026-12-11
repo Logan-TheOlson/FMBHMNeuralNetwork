@@ -28,8 +28,8 @@ orientation; luminosity distance uniform in [1, 100] Gpc.
 Output is a directory of shards (see shards.py), generated once and reused by
 every training run, so hyperparameter setups are compared on identical data.
 
-    python src/dataset.py --events 125000 --seed 0 --out data/train_125k
-    python src/dataset.py --events 5000   --seed 1 --out data/test_5k
+    python src/generate/dataset.py --events 125000 --seed 0 --out data/train_125k
+    python src/generate/dataset.py --events 5000   --seed 1 --out data/test_5k
 
 Resumable (finished shards are skipped). Run several processes at once with
 --part I/N (process I of N takes shards I, I+N, ...). --device cuda moves the
@@ -44,6 +44,10 @@ import time
 import h5py
 import numpy as np
 from skimage.feature import canny
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 import shards
 from simulate import gpu_available, mbhb_aet

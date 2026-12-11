@@ -1,6 +1,6 @@
 """A+E runs on the Canny-labelled data (100 shards vs full 250k) for slides.
 
-    python src/plot_scaling_runs.py     # writes results/figures/ae_scaling.png and .svg
+    python src/plots/plot_scaling_runs.py     # writes results/figures/ae_scaling.png and .svg
 Reads results/subset100_alldist.json and results/full250k_AE.json (15-20 Gpc test set).
 """
 import json

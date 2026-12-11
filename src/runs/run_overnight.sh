@@ -6,8 +6,9 @@
 #   3. input-representation runs AE (control), AEL, AEX, AELX  (100 shards, 4 epochs, as results/subset100_alldist.json)
 #   4. the 16-epoch run on the old 100 shards
 # Launch with a memory cap so a runaway can only kill this job, not the desktop:
-#   systemd-run --user --scope -p MemoryMax=22G -p MemorySwapMax=0 ./src/run_overnight.sh > logs/overnight.log 2>&1
-cd "$(dirname "$0")/.." || exit 1
+#   systemd-run --user --scope -p MemoryMax=22G -p MemorySwapMax=0 ./src/runs/run_overnight.sh > logs/overnight.log 2>&1
+cd "$(dirname "$0")/../.." || exit 1
+mkdir -p logs
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 PY=.venv/bin/python
 say() { echo "[$(date +%H:%M:%S)] $*"; }
@@ -21,10 +22,10 @@ gen() {   # gen <train|test> ; launches parts, part 0 first so the manifest exis
   local n args out
   if [ "$1" = train ]; then n=5; out=data/train_100x; args="--events 25000 --seed 0"
   else n=2; out=data/test_15_20gpc_x; args="--events 5000 --seed 2 --dmin 15 --dmax 20"; fi
-  $PY src/dataset.py $args --extra-channels --device cuda --part 0/$n --out $out > logs/gen_$1_x_0.log 2>&1 &
+  $PY src/generate/dataset.py $args --extra-channels --device cuda --part 0/$n --out $out > logs/gen_$1_x_0.log 2>&1 &
   sleep 20
   for p in $(seq 1 $((n-1))); do
-    $PY src/dataset.py $args --extra-channels --device cuda --part $p/$n --out $out > logs/gen_$1_x_$p.log 2>&1 &
+    $PY src/generate/dataset.py $args --extra-channels --device cuda --part $p/$n --out $out > logs/gen_$1_x_$p.log 2>&1 &
   done
 }
 for attempt in 1 2; do
@@ -52,12 +53,12 @@ for m in AE AEL AEX AELX; do
   n=input_$m
   [ -f results/$n.json ] && { say "skip $n (done)"; continue; }
   say "train $n"
-  $PY src/train_compare.py --train data/train_100x --test data/test_15_20gpc_x --name $n --models $m \
+  $PY src/training/train_compare.py --train data/train_100x --test data/test_15_20gpc_x --name $n --models $m \
       --epochs 4 --lr 1e-4 --clipnorm 1 --require-gpu --save-model > logs/$n.log 2>&1 || say "FAILED $n"
 done
 if [ ! -f results/epochs16_100shards.json ]; then
   say "train epochs16_100shards"
-  $PY src/train_compare.py --train data/train_250k --test data/test_15_20gpc --name epochs16_100shards --models AE \
+  $PY src/training/train_compare.py --train data/train_250k --test data/test_15_20gpc --name epochs16_100shards --models AE \
       --epochs 16 --lr 1e-4 --clipnorm 1 --patience 3 --max-train-shards 100 --require-gpu --save-model \
       > logs/epochs16_100shards.log 2>&1 || say "FAILED epochs16_100shards"
 fi

@@ -9,7 +9,7 @@ waveform is rebuilt and, for each window,
 where amp_k is the generator's noise amplitude (so a pure-noise window gives rho^2 ~ 2 per
 bin and the sum is the standard 4*df*sum|h|^2/S for a rectangular window).
 
-    python src/compute_snr.py data/test_15_20gpc          # writes <dir>/snr.npy
+    python src/generate/compute_snr.py data/test_15_20gpc          # writes <dir>/snr.npy
 Rows follow the shards' meta rows; noise-only windows get SNR 0. Also writes one
 shard_NNNNN_snr.npy per shard.
 """
@@ -17,6 +17,10 @@ import sys
 from multiprocessing import Pool
 
 import numpy as np
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 import shards
 from dataset import (DAY, DT, MAX_PRE_MERGER_DAYS, SEG_POST_DAYS, SEG_PRE_DAYS,

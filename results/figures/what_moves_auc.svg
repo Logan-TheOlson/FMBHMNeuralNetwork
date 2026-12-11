@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-10T09:44:58.929878</dc:date>
+    <dc:date>2026-12-10T11:25:49.754438</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -42,7 +42,7 @@ z
      <g id="line2d_1">
       <path d="M 201.846105 356.657187 
 L 201.846105 10.8 
-" clip-path="url(#pdf83ccaf7e)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_2"/>
      <g id="text_1">
@@ -123,7 +123,7 @@ z
      <g id="line2d_3">
       <path d="M 262.245378 356.657187 
 L 262.245378 10.8 
-" clip-path="url(#pdf83ccaf7e)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_4"/>
      <g id="text_2">
@@ -141,7 +141,7 @@ L 262.245378 10.8
      <g id="line2d_5">
       <path d="M 322.644651 356.657187 
 L 322.644651 10.8 
-" clip-path="url(#pdf83ccaf7e)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_6"/>
      <g id="text_3">
@@ -159,7 +159,7 @@ L 322.644651 10.8
      <g id="line2d_7">
       <path d="M 383.043924 356.657187 
 L 383.043924 10.8 
-" clip-path="url(#pdf83ccaf7e)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_8"/>
      <g id="text_4">
@@ -193,7 +193,7 @@ z
      <g id="line2d_9">
       <path d="M 443.443198 356.657187 
 L 443.443198 10.8 
-" clip-path="url(#pdf83ccaf7e)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_10"/>
      <g id="text_5">
@@ -211,7 +211,7 @@ L 443.443198 10.8
      <g id="line2d_11">
       <path d="M 503.842471 356.657187 
 L 503.842471 10.8 
-" clip-path="url(#pdf83ccaf7e)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_12"/>
      <g id="text_6">
@@ -255,7 +255,7 @@ z
      <g id="line2d_13">
       <path d="M 564.241744 356.657187 
 L 564.241744 10.8 
-" clip-path="url(#pdf83ccaf7e)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_14"/>
      <g id="text_7">
@@ -273,7 +273,7 @@ L 564.241744 10.8
      <g id="line2d_15">
       <path d="M 624.641017 356.657187 
 L 624.641017 10.8 
-" clip-path="url(#pdf83ccaf7e)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_16"/>
      <g id="text_8">
@@ -325,7 +325,7 @@ z
      <g id="line2d_17">
       <path d="M 685.040291 356.657187 
 L 685.040291 10.8 
-" clip-path="url(#pdf83ccaf7e)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: none; stroke: #e5e7eb; stroke-width: 0.8; stroke-linecap: square"/>
      </g>
      <g id="line2d_18"/>
      <g id="text_9">
@@ -1343,7 +1343,7 @@ L 298.484942 356.657187
 L 298.484942 10.8 
 L 226.005814 10.8 
 z
-" clip-path="url(#pdf83ccaf7e)" style="fill: #e5e7eb; stroke: #e5e7eb; stroke-linejoin: miter"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: #e5e7eb; stroke: #e5e7eb; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 189.76625 356.657188 
@@ -1356,7 +1356,7 @@ L 254.614117 340.936406
 L 254.614117 311.489626 
 L 262.245378 311.489626 
 z
-" clip-path="url(#pdf83ccaf7e)" style="fill: #9ca3af"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: #9ca3af"/>
    </g>
    <g id="patch_6">
     <path d="M 262.245378 293.441599 
@@ -1364,7 +1364,7 @@ L 275.318098 293.441599
 L 275.318098 263.994818 
 L 262.245378 263.994818 
 z
-" clip-path="url(#pdf83ccaf7e)" style="fill: #9ca3af"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: #9ca3af"/>
    </g>
    <g id="patch_7">
     <path d="M 262.245378 245.946791 
@@ -1372,7 +1372,7 @@ L 327.673663 245.946791
 L 327.673663 216.500011 
 L 262.245378 216.500011 
 z
-" clip-path="url(#pdf83ccaf7e)" style="fill: #009e73"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: #009e73"/>
    </g>
    <g id="patch_8">
     <path d="M 262.245378 198.451984 
@@ -1380,7 +1380,7 @@ L 370.57775 198.451984
 L 370.57775 169.005203 
 L 262.245378 169.005203 
 z
-" clip-path="url(#pdf83ccaf7e)" style="fill: #009e73"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: #009e73"/>
    </g>
    <g id="patch_9">
     <path d="M 262.245378 150.957177 
@@ -1388,7 +1388,7 @@ L 401.674429 150.957177
 L 401.674429 121.510396 
 L 262.245378 121.510396 
 z
-" clip-path="url(#pdf83ccaf7e)" style="fill: #009e73"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: #009e73"/>
    </g>
    <g id="patch_10">
     <path d="M 262.245378 103.462369 
@@ -1396,7 +1396,7 @@ L 462.261674 103.462369
 L 462.261674 74.015589 
 L 262.245378 74.015589 
 z
-" clip-path="url(#pdf83ccaf7e)" style="fill: #0072b2"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: #0072b2"/>
    </g>
    <g id="patch_11">
     <path d="M 262.245378 55.967562 
@@ -1404,7 +1404,7 @@ L 601.45233 55.967562
 L 601.45233 26.520781 
 L 262.245378 26.520781 
 z
-" clip-path="url(#pdf83ccaf7e)" style="fill: #0072b2"/>
+" clip-path="url(#p4bdc59ba80)" style="fill: #0072b2"/>
    </g>
    <g id="text_18">
     <!-- -0.001 -->
@@ -1731,7 +1731,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pdf83ccaf7e">
+  <clipPath id="p4bdc59ba80">
    <rect x="189.76625" y="10.8" width="519.43375" height="345.857187"/>
   </clipPath>
  </defs>

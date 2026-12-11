@@ -1,6 +1,6 @@
 """Presentation figures for the input-channel experiments and the other attempted improvements.
 
-    python src/plot_input_experiments.py
+    python src/plots/plot_input_experiments.py
 writes results/figures/{inputs_auc,inputs_by_days,not_helped,what_moves_auc}.{png,pdf,svg}
 Reads results/input_*.json, width_*.json, subset100_*.json, epochs16_100shards.json, scaling_summary.json.
 Every number is a single run (100 shards, 4 epochs unless stated); run-to-run noise is about +-0.003 AUC.
@@ -68,7 +68,7 @@ def dot_rows(ax, rows, base, xlim, xlabel, ticks):
 def fig_inputs_auc():
     rows = [(lab, load(f"input_{k}")["auc"], col) for k, lab, col in INPUTS]
     fig, ax = plt.subplots(figsize=(9, 5.6))
-    dot_rows(ax, rows, rows[0][1], (0.615, 0.65), "AUC (100 training shards, 4 epochs)", np.arange(0.62, 0.651, 0.01))
+    dot_rows(ax, rows, rows[0][1], (0.615, 0.65), "AUC (500k training windows, 4 epochs)", np.arange(0.62, 0.651, 0.01))
     ax.legend(loc="upper right", frameon=False, fontsize=11, labelcolor=INK)
     save(fig, "inputs_auc")
 
@@ -108,9 +108,36 @@ def fig_not_helped():
     rows.append(("Train on closer mergers (≤10 days)", load("subset100_days10")["auc"], "#D55E00"))
     rows.append(("Cross-entropy loss, visible signals", load("subset100_bce_snr8")["auc"], "#CC79A7"))
     fig, ax = plt.subplots(figsize=(10, 5.8))
-    dot_rows(ax, rows, base, (0.615, 0.65), "AUC (100 training shards, A + E)", np.arange(0.62, 0.651, 0.01))
+    dot_rows(ax, rows, base, (0.615, 0.65), "AUC (500k training windows, A + E)", np.arange(0.62, 0.651, 0.01))
     ax.legend(loc="upper right", frameon=False, fontsize=11, labelcolor=INK)
     save(fig, "not_helped")
+
+
+def fig_architecture():
+    """AUC against network size for the dense-layer width sweep (A + E, 100 shards, 4 epochs)."""
+    runs = [("32/32/16", "width_32_32_16"), ("64/64/32", "subset100_alldist"), ("128/128/64", "width_128_128_64"),
+            ("256/256/128", "width_256_256_128"), ("512/512/256", "width_512_512_256")]
+    pts = [(lab, load(n)["n_params"] / 1e6, load(n)["auc"]) for lab, n in runs]
+    base = pts[1][2]
+    fig, ax = plt.subplots(figsize=(9, 5.6))
+    ax.axhspan(base - NOISE, base + NOISE, color=GRID, zorder=1, label=f"baseline $\\pm${NOISE} (run-to-run noise)")
+    ax.axhline(base, color=MUTE, lw=1.5, ls="--", zorder=2)
+    ax.plot([p[1] for p in pts], [p[2] for p in pts], color="#4C86E0", lw=2, zorder=3)
+    for lab, n, a in pts:
+        ax.scatter(n, a, s=170, color="#6B7280" if a == base else "#4C86E0", zorder=4)
+        ax.annotate(f"{a:.3f}", (n, a), textcoords="offset points", xytext=(0, 16), ha="center",
+                    fontsize=12, color=INK)
+    ax.set_xscale("log")
+    ax.set_xticks([0.7, 1.2, 2.3, 4.4, 8.9], ["0.7M", "1.2M", "2.3M", "4.4M", "8.9M"])
+    ax.minorticks_off()
+    ax.set_xlim(0.5, 13)
+    ax.set_ylim(0.612, 0.64)
+    ax.set_xlabel("Network parameters", color=MUTE, fontsize=12, labelpad=8)
+    ax.set_ylabel("AUC (A + E, 500k training windows)", color=MUTE, fontsize=12)
+    style(ax)
+    ax.grid(axis="y", color=GRID, zorder=0)
+    ax.legend(loc="lower right", frameon=False, fontsize=11, labelcolor=INK)
+    save(fig, "auc_vs_architecture")
 
 
 def fig_what_moves():
@@ -148,3 +175,4 @@ if __name__ == "__main__":
     fig_inputs_by_days()
     fig_not_helped()
     fig_what_moves()
+    fig_architecture()

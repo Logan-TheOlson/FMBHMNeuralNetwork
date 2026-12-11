@@ -1,7 +1,11 @@
 """Detection rate and AUC by days before merger for the 5M-window A and A+E models (writes results/*_by_days_5m.json).
 Needs saved model outputs (npz with o, y, m) and data/test_15_20gpc/snr.npy."""
 import json, sys, numpy as np
-sys.path.insert(0, "src")
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+
 from train_compare import auc
 d = sys.argv[1]
 snr = np.load("data/test_15_20gpc/snr.npy")

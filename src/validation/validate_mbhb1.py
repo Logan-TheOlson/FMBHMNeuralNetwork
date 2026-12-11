@@ -1,6 +1,6 @@
 """Run the 5M-window A and A+E models over the real Spritz mbhb1 event (the paper's validation event).
 
-    python src/validate_mbhb1.py
+    python src/validation/validate_mbhb1.py
 Slides 10-day windows (every 0.5 d, from day 113 to the end of the file) over the `clean/tdi` series,
 scores them with results/full250k_A_A.keras and results/full250k_AE_AE.keras, and draws the output against
 days to merger. The detection threshold of each model is the 99.9th percentile of its output on the
@@ -15,6 +15,10 @@ import h5py
 import matplotlib.pyplot as plt
 import numpy as np
 from tensorflow import keras
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 from spectrograms import DAY, sliding_windows
 

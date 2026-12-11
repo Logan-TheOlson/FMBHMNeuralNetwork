@@ -6,13 +6,13 @@ Target/loss as in the paper: regress the trace's vertical pixel position
 (positive) or -1 (no signal), MSE; detection = output > 0. Positives are
 up-weighted so the (rarer) positive class carries equal total weight.
 
-    python src/train_compare.py --train data/train_125k --test data/test_5k --name baseline
-    python src/train_compare.py --train data/train_125k --test data/test_5k --name lr3e-4 --lr 3e-4
-    python src/train_compare.py ... --name wide --filters 64,128,128 --dropout 0.2
+    python src/training/train_compare.py --train data/train_125k --test data/test_5k --name baseline
+    python src/training/train_compare.py --train data/train_125k --test data/test_5k --name lr3e-4 --lr 3e-4
+    python src/training/train_compare.py ... --name wide --filters 64,128,128 --dropout 0.2
 
 Each run writes results/<name>.json with the hyperparameters, dataset configs,
 per-epoch loss history, timings and metrics, so runs can be compared afterwards:
-    python src/compare_runs.py results/baseline.json results/lr3e-4.json
+    python src/training/compare_runs.py results/baseline.json results/lr3e-4.json
 
 Validation uses the last --val-frac of the training SHARDS (whole events), so no
 event's windows are split between training and validation.
@@ -24,6 +24,10 @@ import time
 
 import numpy as np
 import tensorflow as tf
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 from detection_cnn import build_detection_cnn
 from shards import ShardedDataset

@@ -1,7 +1,7 @@
-"""AUC by days before merger, A only vs A+E, 500k-window (100-shard) models, for slides.
+"""AUC by days before merger, A only vs A+E, 5M-window (1000-shard) models, for slides.
 
-    python src/plot_auc_by_days.py   # writes results/figures/auc_by_days_500k.png/.svg/.pdf
-Reads results/auc_by_days_500k.json: AUC of the signal windows in each bin against all noise windows,
+    python src/plots/plot_auc_by_days_5m.py   # writes results/figures/auc_by_days_5m.png/.svg/.pdf
+Reads results/auc_by_days_5m.json: AUC of the signal windows in each bin against all noise windows,
 over all signals and over signals with SNR >= 8.
 """
 import json
@@ -34,13 +34,13 @@ def panel(ax, bins, runs, key, title):
 
 
 def main():
-    d = json.load(open("results/auc_by_days_500k.json"))
+    d = json.load(open("results/auc_by_days_5m.json"))
     fig, a0 = plt.subplots(1, 1, figsize=(7.5, 5.6))
     fig.patch.set_facecolor("white")
     panel(a0, d["bins"], d["runs"], "all", "")
     a0.legend(loc="upper right", frameon=False, fontsize=12, labelcolor=INK)
     fig.tight_layout()
-    stem = "results/figures/auc_by_days_500k"
+    stem = "results/figures/auc_by_days_5m"
     fig.savefig(stem + ".png", dpi=200, facecolor="white")
     fig.savefig(stem + ".pdf", facecolor="white")
     plt.rcParams["svg.fonttype"] = "path"

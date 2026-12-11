@@ -1,6 +1,6 @@
 """AUC by training size for A only and A+E on the Canny-labelled data (slides).
 
-    python src/plot_scaling_sweep.py    # writes results/figures/auc_by_size.png and .svg
+    python src/plots/plot_scaling_sweep.py    # writes results/figures/auc_by_size.png and .svg
 Reads results/scaling_summary.json.
 """
 import json

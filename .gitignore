@@ -5,3 +5,7 @@ data/
 *.npz
 *.h5
 *.log
+
+# trained models are large; the three already tracked stay tracked
+results/*.keras
+logs/

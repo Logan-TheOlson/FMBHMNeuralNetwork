@@ -1,6 +1,6 @@
 """A-only vs A+E pilot comparison figure (12k and 60k windows, original labels) for slides.
 
-    python src/plot_pilot_comparison.py            # writes results/figures/a_vs_ae_pilot.png
+    python src/plots/plot_pilot_comparison.py            # writes results/figures/a_vs_ae_pilot.png
 Reads results/compare_results.json (12k, run 1) and results/compare_results_large.json (60k).
 """
 import json

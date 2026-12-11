@@ -6,8 +6,9 @@
 #   3. runs AES, AELS, AEXS, AELXS (100 shards, 4 epochs, same settings as results/input_AE.json)
 # Peak RSS is about 3.9 GB per generation process (8 channels), so 3 train + 2 test parts = ~20 GB.
 # Launch with a memory cap so a runaway can only kill this job, not the desktop:
-#   systemd-run --user --scope -p MemoryMax=22G -p MemorySwapMax=0 ./src/run_overnight_short.sh > logs/overnight_short.log 2>&1
-cd "$(dirname "$0")/.." || exit 1
+#   systemd-run --user --scope -p MemoryMax=22G -p MemorySwapMax=0 ./src/runs/run_overnight_short.sh > logs/overnight_short.log 2>&1
+cd "$(dirname "$0")/../.." || exit 1
+mkdir -p logs
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 PY=.venv/bin/python
 say() { echo "[$(date +%H:%M:%S)] $*"; }
@@ -23,10 +24,10 @@ gen() {   # gen <train|test> ; launches parts, part 0 first so the manifest exis
   local n args out
   if [ "$1" = train ]; then n=3; out=data/train_100s; args="--events 25000 --seed 0"
   else n=2; out=data/test_15_20gpc_s; args="--events 5000 --seed 2 --dmin 15 --dmax 20"; fi
-  $PY src/dataset.py $args --extra-channels --short-channels --device cuda --part 0/$n --out $out > logs/gen_$1_s_0.log 2>&1 &
+  $PY src/generate/dataset.py $args --extra-channels --short-channels --device cuda --part 0/$n --out $out > logs/gen_$1_s_0.log 2>&1 &
   sleep 20
   for p in $(seq 1 $((n-1))); do
-    $PY src/dataset.py $args --extra-channels --short-channels --device cuda --part $p/$n --out $out > logs/gen_$1_s_$p.log 2>&1 &
+    $PY src/generate/dataset.py $args --extra-channels --short-channels --device cuda --part $p/$n --out $out > logs/gen_$1_s_$p.log 2>&1 &
   done
 }
 for attempt in 1 2; do
@@ -57,7 +58,7 @@ for m in AES AELS AEXS AELXS; do
   n=input_$m
   [ -f results/$n.json ] && { say "skip $n (done)"; continue; }
   say "train $n"
-  $PY src/train_compare.py --train data/train_100s --test data/test_15_20gpc_s --name $n --models $m \
+  $PY src/training/train_compare.py --train data/train_100s --test data/test_15_20gpc_s --name $n --models $m \
       --epochs 4 --lr 1e-4 --clipnorm 1 --require-gpu --save-model > logs/$n.log 2>&1 || say "FAILED $n"
 done
 say "ALL DONE"
